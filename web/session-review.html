@@ -1,0 +1,503 @@
+<title>Session review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：一欄的對話卡片。上方是狀態分頁、分組篩選、排序；勾選卡片後底部出現批次操作列。 */
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --fg:#20242b; --muted:#646b75; --line:#dde0e5;
+  --accent:#2e5fc9; --soft:#e9effb;
+  --ok:#2f7d55; --okbg:#e6f3ec; --fix:#b7791f; --fixbg:#f8efdf; --del:#c8432f; --delbg:#f9e6e2;
+  --font-body:"Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif;
+  --font-num:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14161a; --surface:#1d2026; --fg:#e7e8ea; --muted:#9aa0a8; --line:#323640;
+  --accent:#7ea3f2; --soft:#1f2a40; --ok:#62c08e; --okbg:#1c3027; --fix:#e0aa55; --fixbg:#352a17; --del:#f07a66; --delbg:#3a2420; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14161a; --surface:#1d2026; --fg:#e7e8ea; --muted:#9aa0a8; --line:#323640;
+  --accent:#7ea3f2; --soft:#1f2a40; --ok:#62c08e; --okbg:#1c3027; --fix:#e0aa55; --fixbg:#352a17; --del:#f07a66; --delbg:#3a2420; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:64ch}
+.meta{font-size:12px;color:var(--muted);font-family:var(--font-num);margin:6px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.stat b{font-family:var(--font-num);font-variant-numeric:tabular-nums;margin-left:4px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:inherit;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab span{font-family:var(--font-num);font-size:12px;margin-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 11px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.tools input[type=search],.tools select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);padding:5px 8px}
+.tools input[type=search]{flex:1 1 180px;min-width:0}
+.tools label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.selall{margin-left:auto}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 10px}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card.hl{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft),0 0 0 4px var(--accent)}
+.card > input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px}
+.body{min-width:0;display:flex;flex-direction:column;gap:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.grp{font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 6px}
+.grp.none{color:var(--muted);border-color:var(--line);font-weight:500}
+.pill{border-radius:4px;padding:0 6px}
+.p-open{background:var(--soft);color:var(--accent)}
+.p-done{background:var(--okbg);color:var(--ok)}
+.p-unk{background:var(--fixbg);color:var(--fix)}
+.p-arch{background:var(--delbg);color:var(--del)}
+.p-ok{background:var(--okbg);color:var(--ok);font-weight:700}
+.p-fix{background:var(--fixbg);color:var(--fix);font-weight:700}
+.when{color:var(--muted);font-family:var(--font-num);margin-left:auto}
+.card h3{margin:0;font-size:15px;line-height:1.45;word-break:break-word}
+.card h3 small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.changes{margin:0;padding:6px 10px;background:var(--soft);border-radius:6px;font-size:13px;list-style:none}
+.changes li::before{content:"→ ";color:var(--accent)}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.sum{margin:0;font-size:14px}
+.btn.open{color:var(--accent)}
+.applybar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.ap-list{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.ap-list b{font-weight:500}
+.ap-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.8}
+.ap-why{margin:8px 0 0;font-size:12px;color:var(--muted)}
+dialog#ap{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--surface);color:var(--fg);width:min(560px,calc(100vw - 32px));max-height:min(80vh,640px);display:none;flex-direction:column}
+dialog#ap[open]{display:flex}
+dialog#ap::backdrop{background:rgba(0,0,0,.35)}
+dialog#qa{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--surface);color:var(--fg);width:min(680px,calc(100vw - 32px));max-height:min(80vh,720px);display:none;flex-direction:column}
+dialog#qa[open]{display:flex}
+dialog#qa::backdrop{background:rgba(0,0,0,.35)}
+.qa-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.qa-head h2{margin:0;font-size:16px;line-height:1.4;word-break:break-word}
+.qa-head p{margin:2px 0 0;font-size:12px;color:var(--muted);font-family:var(--font-num)}
+.qa-body{overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:14px}
+.qa-body h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500}
+.qa-q,.qa-a{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.65;border-radius:8px;padding:10px 12px}
+.qa-q{background:var(--soft)}
+.qa-a{background:var(--bg);border:1px solid var(--line)}
+.qa-q.muted,.qa-a.muted{color:var(--muted)}
+.qa-foot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.toast code{font-family:var(--font-num);font-size:12px;word-break:break-all}
+.sug{margin:0;font-size:13px}
+.sug b{font-weight:500}
+.fixbox{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.fixbox p{margin:0;font-size:13px;font-weight:500}
+.fixrow{display:flex;flex-wrap:wrap;gap:8px}
+.fixbox select,.fixbox input,.fixbox textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);padding:5px 8px;box-sizing:border-box}
+.fixbox input,.fixbox textarea{flex:1 1 200px;min-width:0}
+.fixbox textarea{width:100%;resize:vertical;min-height:34px}
+.myfix{margin:0;font-size:13px;color:var(--fix)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{appearance:none;font:inherit;font-size:13px;font-weight:500;border-radius:6px;padding:5px 12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.del{color:var(--del);border-color:var(--del);background:transparent}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:24px 18px;color:var(--muted);font-size:14px}
+.empty strong{color:var(--fg);display:block;margin-bottom:4px}
+.status{font-size:13px;color:var(--del);margin:0}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center}
+.bar .in{max-width:860px;width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.bar .in span{margin-right:auto;font-weight:500}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--fg);color:var(--bg);border-radius:8px;padding:8px 14px;font-size:13px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px)}
+.toast button{appearance:none;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.hrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.btn.lang{flex:none;font-family:var(--font-num)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="hrow"><h1 data-i="title"></h1><button class="btn lang" id="langBtn" aria-label="切換語言 / Switch language"></button></div>
+    <p class="sub" data-i="sub"></p>
+    <p class="meta" id="meta"></p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+  <div class="applybar">
+    <button class="btn pri" id="applyBtn"></button>
+    <span id="applyInfo"></span>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="todo" aria-selected="true"><b data-i="tabTodo"></b><span></span></button>
+    <button class="tab" role="tab" data-t="checked" aria-selected="false"><b data-i="tabChecked"></b><span></span></button>
+    <button class="tab" role="tab" data-t="all" aria-selected="false"><b data-i="tabAll"></b><span></span></button>
+    <button class="tab" role="tab" data-t="deleted" aria-selected="false"><b data-i="tabDeleted"></b><span></span></button>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="tools">
+    <input type="search" id="q">
+    <select id="done">
+      <option value="all" data-i="fDoneAll"></option>
+      <option value="open" data-i="fDoneOpen"></option>
+      <option value="done" data-i="fDoneDone"></option>
+      <option value="unknown" data-i="fDoneUnk"></option>
+    </select>
+    <select id="kind">
+      <option value="all" data-i="fKindAll"></option>
+      <option value="auto" data-i="fKindAuto"></option>
+      <option value="pending" data-i="fKindPending"></option>
+    </select>
+    <select id="sort">
+      <option value="recent" data-i="sRecent"></option>
+      <option value="old" data-i="sOld"></option>
+      <option value="group" data-i="sGroup"></option>
+      <option value="title" data-i="sTitle"></option>
+    </select>
+    <label class="selall"><input type="checkbox" id="selall"><span data-i="selAll"></span></label>
+  </div>
+
+  <p class="status" id="status" hidden></p>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="bar" id="bar" hidden><div class="in">
+  <span id="barN"></span>
+  <button class="btn ok" id="bOk" data-i="bOk"></button>
+  <button class="btn del" id="bDel"></button>
+  <button class="btn ghost" id="bClr" data-i="bClr"></button>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+<dialog id="ap" aria-labelledby="apTitle">
+  <div class="qa-head">
+    <div><h2 id="apTitle" data-i="apTitle"></h2><p id="apMeta"></p></div>
+    <button class="btn ghost" id="apClose">✕</button>
+  </div>
+  <div class="qa-body">
+    <div id="apList"></div>
+    <section><h4 data-i="apStepH"></h4>
+      <ol class="ap-steps">
+        <li data-i="apStep1"></li>
+        <li id="apStep2"></li>
+        <li data-i="apStep3"></li>
+      </ol>
+      <p class="ap-why" data-i="apWhy"></p>
+    </section>
+  </div>
+  <div class="qa-foot"><span data-i="apFoot"></span><button class="btn" id="apCopy" data-i="apCopy"></button></div>
+</dialog>
+<dialog id="qa" aria-labelledby="qaTitle">
+  <div class="qa-head">
+    <div><h2 id="qaTitle"></h2><p id="qaMeta"></p></div>
+    <button class="btn ghost" id="qaClose">✕</button>
+  </div>
+  <div class="qa-body" id="qaBody">
+    <section><h4 data-i="qaQH"></h4><div class="qa-q" id="qaQ"></div></section>
+    <section><h4 data-i="qaAH"></h4><div class="qa-a" id="qaA"></div></section>
+  </div>
+  <div class="qa-foot"><span data-i="qaFoot"></span><button class="btn" id="qaCopy" data-i="copyTitle"></button></div>
+</dialog>
+
+<script>
+// ─── 設定 / Settings：發布前改這裡 ──────────────────────────────────────
+const CONFIG={
+  // 分組名稱：要跟規則檔一字不差 / Group names, exactly as in your rules file
+  groups:["工作","工具製作","疑難雜症","學習"],
+  // 「套用檢核」排程在桌面 App 裡的名稱 / Name of the apply task in the desktop app
+  applyTaskName:{"zh-Hant":"套用整理檢核（手動執行）",en:"Apply session review (run manually)"},
+  // "auto" 跟著瀏覽器語言；也可以填 "zh-Hant" 或 "en" / "auto" follows the browser
+  language:"auto"
+};
+// ────────────────────────────────────────────────────────────────────
+
+const STRINGS={
+ "zh-Hant":{
+  title:"對話整理檢核", lang:"EN",
+  sub:"整理排程跑完後，會把每個對話的分組、標題和完成狀態放在這裡。自動改過的先看一眼：沒問題按「確認」，不對就按「要改」寫下正確的分組或標題。想從側邊欄拿掉的按「刪除」，下次整理時會封存。",
+  loading:"讀取中…", noDb:"這份清單存在 claude.ai，請登入後在 claude.ai 開啟才看得到內容。", slow:"清單暫時讀不到，可能是網路問題，稍後會自動更新。",
+  noData:"整理排程還沒寫入資料。", readFail:"清單讀取失敗，重新開啟頁面試試。", lastRun:"最近整理：",
+  tabTodo:"待確認", tabChecked:"已確認", tabAll:"全部", tabDeleted:"已刪除",
+  search:"搜尋標題或資料夾", fDoneAll:"全部狀態", fDoneOpen:"▲ 進行中", fDoneDone:"已完成", fDoneUnk:"看不出是否完成",
+  fKindAll:"全部結果", fKindAuto:"這次自動改過", fKindPending:"需要你決定",
+  sRecent:"最近活動在前", sOld:"最久沒動在前", sGroup:"依分組", sTitle:"依標題", selAll:"全選這頁",
+  stConv:"對話", stTodo:"待確認", stNone:"未分組", stOpen:"▲ 進行中", all:"全部", ungrouped:"未分組",
+  done:{open:"▲ 進行中",done:"已完成",unknown:"看不出是否完成"},
+  kind:{auto:"這次自動改過",pending:"需要你決定",kept:"不用改",routine:"排程產生的"},
+  empty:{todo:["都確認完了","下次整理排程跑完，新改過的對話會出現在這裡。"],checked:["還沒有確認過的對話","在「待確認」按「確認」或「要改」，就會移到這裡。"],all:["沒有符合條件的對話","換個篩選試試看。"],deleted:["沒有要刪除的對話","按「刪除」的對話會先放在這裡，下次整理時才從側邊欄封存，在那之前都可以復原。"]},
+  today:"今天", yesterday:"昨天", daysAgo:d=>d+" 天前",
+  okd:"✓ 已確認", fixd:"✎ 要改", stale:"確認後又改過", untitled:"（無標題）",
+  suggest:"建議：", tagWord:"，標籤 ", myFix:"你要改成：", groupQ:g=>"分組「"+g+"」", titleQ:t=>"標題「"+t+"」", nextRun:"（下次整理時套用）",
+  bQa:"最新問答", copyTitle:"複製標題去找", bUndel:"復原", bOk1:"確認", bFix:"要改", bReset:"移回待確認", bDel1:"刪除",
+  fixH:"要改成什麼？留空的部分維持原樣。", fixGroupKeep:"分組不變", fixTitlePh:"正確的標題（例如 claude｜某某功能 ▲）", fixNotePh:"其他說明（例如：其實已經做完了、這個標籤應該叫 xxx）", save:"存起來", cancel:"取消",
+  selN:n=>`已選 ${n} 個`, bOk:"確認選取的", bDelSel:"刪除選取的", bRestoreSel:"復原選取的", bClr:"取消選取",
+  readOnly:"你只有檢視權限，不能修改。", notSaved:"沒有存到，請再試一次。",
+  delOne:"已刪除，下次整理時封存", delN:n=>`已刪除 ${n} 個，下次整理時封存`, okN:n=>`已確認 ${n} 個`, restoredN:n=>`已復原 ${n} 個`, undo:"復原",
+  copied:"已複製標題。", findIn:(where,t)=>`到 Claude 桌面 App 的${where}找「<code>${t}</code>」。也可以在任何對話跟 Claude 說「打開這則對話：${t}」。`,
+  whereGroup:g=>`「${g}」分組`, whereFolder:f=>`側邊欄的「${f}」資料夾底下`,
+  apply:"套用更新", applyN:n=>`套用更新（${n} 項）`, applyNone:"目前沒有待套用的修改。", applyLast:"上次套用：", applyWaiting:t=>`你在 ${t} 按過，還在等執行。`,
+  apTitle:"套用更新", apCount:n=>`共 ${n} 項`, apWill:"會套用這些", apArchive:"封存", apFix:"要改", apRename:t=>`改名為「${t}」`, apMove:g=>`移到「${g}」`, apNote:n=>`說明：${n}`,
+  apStepH:"最後一步：到 Claude 桌面 App 按一下", apStep1:"左側欄打開「排程」（Scheduled）", apStep2:n=>`點「${n}」`, apStep3:"按「立即執行」，約一分鐘內就會改好",
+  apWhy:"網頁沒辦法直接操作 App 裡的對話，所以要透過這個排程執行。改名、移分組會照你寫的；刪除會先封存，要永久刪除請在對話裡跟 Claude 說。",
+  apFoot:"跑完後這裡會顯示結果。", apCopy:"複製排程名稱", copiedShort:"已複製", copyFail:"複製失敗",
+  qaQH:"你最後問的", qaAH:"Claude 的回答", qaFoot:"內容是上次整理時擷取的，可能已截短。", qaNone:"下次整理排程跑完後才會有內容。",
+  close:"關閉", selPrefix:"選取", locale:"zh-TW"
+ },
+ en:{
+  title:"Session review", lang:"中",
+  sub:"After the tidy-up task runs, each conversation's group, title and finished state show up here. Check the ones it changed: press “Confirm” if they're right, or “Fix” to write the right group or title. Press “Delete” to take a conversation out of the sidebar; it's archived on the next run.",
+  loading:"Loading…", noDb:"This list lives on claude.ai. Sign in and open it on claude.ai to see it.", slow:"Can't reach the list right now, maybe a network problem. It will update by itself.",
+  noData:"The tidy-up task hasn't written anything yet.", readFail:"Couldn't load the list. Try reopening the page.", lastRun:"Last tidy-up: ",
+  tabTodo:"To review", tabChecked:"Reviewed", tabAll:"All", tabDeleted:"Deleted",
+  search:"Search titles or folders", fDoneAll:"Any state", fDoneOpen:"▲ In progress", fDoneDone:"Finished", fDoneUnk:"Not sure if finished",
+  fKindAll:"Any result", fKindAuto:"Changed this run", fKindPending:"Needs your decision",
+  sRecent:"Most recent first", sOld:"Least recent first", sGroup:"By group", sTitle:"By title", selAll:"Select all on page",
+  stConv:"Conversations", stTodo:"To review", stNone:"Ungrouped", stOpen:"▲ In progress", all:"All", ungrouped:"Ungrouped",
+  done:{open:"▲ In progress",done:"Finished",unknown:"Not sure if finished"},
+  kind:{auto:"Changed this run",pending:"Needs your decision",kept:"No change needed",routine:"From a scheduled task"},
+  empty:{todo:["All reviewed","After the next tidy-up, newly changed conversations show up here."],checked:["Nothing reviewed yet","Press “Confirm” or “Fix” under “To review” and they move here."],all:["No matching conversations","Try a different filter."],deleted:["Nothing to delete","Conversations you delete wait here until the next run archives them. Until then you can restore them."]},
+  today:"today", yesterday:"yesterday", daysAgo:d=>d+" days ago",
+  okd:"✓ Confirmed", fixd:"✎ Fix", stale:"Changed after you confirmed", untitled:"(untitled)",
+  suggest:"Suggested: ", tagWord:", tag ", myFix:"Your fix: ", groupQ:g=>"group “"+g+"”", titleQ:t=>"title “"+t+"”", nextRun:" (applied on the next run)",
+  bQa:"Latest Q&A", copyTitle:"Copy title to find it", bUndel:"Restore", bOk1:"Confirm", bFix:"Fix", bReset:"Back to review", bDel1:"Delete",
+  fixH:"What should it be? Anything left blank stays as it is.", fixGroupKeep:"Keep group", fixTitlePh:"Correct title (e.g. claude｜some feature ▲)", fixNotePh:"Anything else (e.g. this is actually done; the tag should be xxx)", save:"Save", cancel:"Cancel",
+  selN:n=>`${n} selected`, bOk:"Confirm selected", bDelSel:"Delete selected", bRestoreSel:"Restore selected", bClr:"Clear selection",
+  readOnly:"You can only view this page.", notSaved:"Not saved. Please try again.",
+  delOne:"Deleted; archived on the next run", delN:n=>`Deleted ${n}; archived on the next run`, okN:n=>`Confirmed ${n}`, restoredN:n=>`Restored ${n}`, undo:"Undo",
+  copied:"Title copied. ", findIn:(where,t)=>`Find “<code>${t}</code>” in ${where} of the Claude desktop app, or tell Claude in any conversation: “Open this conversation: ${t}”.`,
+  whereGroup:g=>`the “${g}” group`, whereFolder:f=>`the “${f}” folder in the sidebar`,
+  apply:"Apply changes", applyN:n=>`Apply changes (${n})`, applyNone:"Nothing waiting to apply.", applyLast:"Last applied: ", applyWaiting:t=>`You pressed this at ${t}; still waiting to run.`,
+  apTitle:"Apply changes", apCount:n=>`${n} item${n===1?"":"s"}`, apWill:"These will be applied", apArchive:"Archive", apFix:"Fix", apRename:t=>`rename to “${t}”`, apMove:g=>`move to “${g}”`, apNote:n=>`note: ${n}`,
+  apStepH:"Last step: one click in the Claude desktop app", apStep1:"Open “Scheduled” in the left sidebar", apStep2:n=>`Click “${n}”`, apStep3:"Press “Run now”; it's done in about a minute",
+  apWhy:"A web page can't change the app's conversations directly, so this scheduled task does it. Renames and moves follow what you wrote; deletions are archived first. To delete permanently, tell Claude in a conversation.",
+  apFoot:"The result shows here after it runs.", apCopy:"Copy task name", copiedShort:"Copied", copyFail:"Couldn't copy",
+  qaQH:"Your last question", qaAH:"Claude's answer", qaFoot:"Captured at the last tidy-up; may be shortened.", qaNone:"Shows up after the next tidy-up runs.",
+  close:"Close", selPrefix:"Select", locale:"en"
+ }
+};
+let LANG="zh-Hant";
+try{const s=localStorage.getItem("session-review-lang");if(s==="zh-Hant"||s==="en")LANG=s}catch{}
+if(!(()=>{try{return localStorage.getItem("session-review-lang")}catch{return null}})()){
+  LANG=CONFIG.language==="zh-Hant"||CONFIG.language==="en"?CONFIG.language:(/^zh/i.test(navigator.language||"")?"zh-Hant":"en");
+}
+let T=STRINGS[LANG];
+const GROUPS=CONFIG.groups;
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  document.title=T.title;
+  document.querySelectorAll("[data-i]").forEach(el=>{const v=T[el.dataset.i];if(typeof v==="string")el.textContent=v});
+  $("apStep2").textContent=T.apStep2(CONFIG.applyTaskName[LANG]||CONFIG.applyTaskName["zh-Hant"]);
+  $("q").placeholder=T.search;$("q").setAttribute("aria-label",T.search);
+  $("done").setAttribute("aria-label",T.fDoneAll);$("kind").setAttribute("aria-label",T.fKindAll);$("sort").setAttribute("aria-label",T.sRecent);
+  $("apClose").setAttribute("aria-label",T.close);$("qaClose").setAttribute("aria-label",T.close);
+  $("langBtn").textContent=T.lang;
+}
+
+let rows=[], tab="todo", grp="all", db=null, canWrite=true, fixing=null, sel=new Set(), toastT=null, metaState="loading", runMeta=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nowISO=()=>new Date().toISOString();
+function ago(iso){if(!iso)return "";const d=Math.floor((Date.now()-Date.parse(iso))/864e5);
+  if(d<=0)return T.today;if(d===1)return T.yesterday;if(d<30)return T.daysAgo(d);const t=new Date(iso);return `${t.getMonth()+1}/${t.getDate()}`}
+const stale=r=>r.check&&r.changedAt&&r.checkedAt&&r.changedAt>r.checkedAt;
+const reviewed=r=>r.check&&!stale(r);
+const worth=r=>r.kind==="auto"||r.kind==="pending"||r.done==="unknown";
+function inTab(r,t){
+  if(r.delete)return t==="deleted";
+  if(t==="deleted")return false;
+  if(t==="all")return true;
+  if(t==="checked")return !!reviewed(r);
+  return worth(r)&&!reviewed(r);
+}
+const gOf=r=>r.group||"";
+function renderMeta(){
+  const m=$("meta");
+  if(metaState==="run"&&runMeta){m.textContent=`${T.lastRun}${runMeta.lastRun||"—"}${runMeta.summary?"｜"+runMeta.summary:""}`;return}
+  m.textContent={loading:T.loading,noDb:T.noDb,slow:T.slow,noData:T.noData,readFail:T.readFail}[metaState]||"";
+}
+function card(r){
+  const dn=T.done[r.done]||T.done.unknown, dc={open:"p-open",done:"p-done",unknown:"p-unk"}[r.done]||"p-unk";
+  const g=gOf(r)?`<span class="grp">${esc(r.group)}</span>`:`<span class="grp none">${T.ungrouped}</span>`;
+  const chk=reviewed(r)?(r.check==="ok"?`<span class="pill p-ok">${T.okd}</span>`:`<span class="pill p-fix">${T.fixd}</span>`):(stale(r)?`<span class="pill p-unk">${T.stale}</span>`:"");
+  const kind=r.kind&&r.kind!=="kept"?`<span class="pill" style="color:var(--muted)">${esc(T.kind[r.kind]||r.kind)}</span>`:"";
+  const changes=(r.changes||[]).length?`<ul class="changes">${r.changes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:"";
+  const sug=(r.suggestGroup||r.suggestTag)?`<p class="sug">${T.suggest}<b>${esc(r.suggestGroup||"—")}</b>${r.suggestTag?`${T.tagWord}<b>${esc(r.suggestTag)}</b>`:""}</p>`:"";
+  const my=r.check==="fix"&&(r.fixGroup||r.fixTitle||r.fixNote)?`<p class="myfix">${T.myFix}${[r.fixGroup&&T.groupQ(esc(r.fixGroup)),r.fixTitle&&T.titleQ(esc(r.fixTitle)),r.fixNote&&esc(r.fixNote)].filter(Boolean).join(LANG==="en"?", ":"，")}${T.nextRun}</p>`:"";
+  const dis=canWrite?"":"disabled";
+  let acts;
+  const open=`<button class="btn ghost open" data-a="qa" data-id="${esc(r.id)}">${T.bQa}</button><button class="btn ghost open" data-a="open" data-id="${esc(r.id)}">${T.copyTitle}</button>`;
+  if(r.delete) acts=`<button class="btn" data-a="undel" data-id="${esc(r.id)}" ${dis}>${T.bUndel}</button>${open}`;
+  else if(fixing===r.id) acts="";
+  else acts=`<button class="btn ok" data-a="ok" data-id="${esc(r.id)}" ${dis}>${T.bOk1}</button>
+    <button class="btn" data-a="fix" data-id="${esc(r.id)}" ${dis}>${T.bFix}</button>
+    ${reviewed(r)?`<button class="btn ghost" data-a="reset" data-id="${esc(r.id)}" ${dis}>${T.bReset}</button>`:""}
+    ${open}
+    <button class="btn del" data-a="del" data-id="${esc(r.id)}" ${dis} style="margin-left:auto">${T.bDel1}</button>`;
+  const fix=fixing===r.id?`<div class="fixbox"><p>${T.fixH}</p>
+    <div class="fixrow"><select id="fg-${esc(r.id)}" aria-label="${T.fixGroupKeep}"><option value="">${T.fixGroupKeep}</option>${GROUPS.map(x=>`<option ${x===(r.fixGroup||"")?"selected":""}>${esc(x)}</option>`).join("")}</select>
+    <input type="text" id="ft-${esc(r.id)}" placeholder="${esc(T.fixTitlePh)}" value="${esc(r.fixTitle||"")}"></div>
+    <textarea id="fn-${esc(r.id)}" placeholder="${esc(T.fixNotePh)}">${esc(r.fixNote||"")}</textarea>
+    <div class="acts"><button class="btn pri" data-a="savefix" data-id="${esc(r.id)}">${T.save}</button><button class="btn ghost" data-a="cancel">${T.cancel}</button></div></div>`:"";
+  return `<article class="card${sel.has(r.id)?" sel":""}" id="card-${esc(r.id)}">
+    <input type="checkbox" data-sel="${esc(r.id)}" ${sel.has(r.id)?"checked":""} aria-label="${T.selPrefix}「${esc(r.title)}」">
+    <div class="body">
+      <div class="tags">${g}<span class="pill ${dc}">${dn}</span>${chk}${kind}<span class="when" title="${esc(r.lastActivity||"")}">${ago(r.lastActivity)}</span></div>
+      <h3>${esc(r.title||T.untitled)}<small>${esc(r.cwd||"")}</small></h3>
+      ${r.summary?`<p class="sum">${esc(r.summary)}</p>`:""}
+      ${changes}${sug}${r.note?`<p class="note">${esc(r.note)}</p>`:""}${my}${fix}
+      <div class="acts">${acts}</div>
+    </div></article>`;
+}
+function filtered(){
+  const q=$("q").value.trim().toLowerCase(), dn=$("done").value, kd=$("kind").value;
+  let list=rows.filter(r=>inTab(r,tab));
+  const base=list;
+  list=list.filter(r=>grp==="all"||(grp==="none"?!gOf(r):gOf(r)===grp));
+  if(dn!=="all")list=list.filter(r=>(r.done||"unknown")===dn);
+  if(kd!=="all")list=list.filter(r=>r.kind===kd);
+  if(q)list=list.filter(r=>((r.title||"")+" "+(r.cwd||"")+" "+(r.prevTitle||"")).toLowerCase().includes(q));
+  const s=$("sort").value, la=r=>r.lastActivity||"";
+  const gi=r=>{const i=GROUPS.indexOf(gOf(r));return i<0?99:i};
+  list.sort(s==="old"?(a,b)=>la(a).localeCompare(la(b)):s==="group"?(a,b)=>gi(a)-gi(b)||la(b).localeCompare(la(a)):s==="title"?(a,b)=>(a.title||"").localeCompare(b.title||"",LANG):(a,b)=>la(b).localeCompare(la(a)));
+  return {list,base};
+}
+function render(){
+  document.querySelectorAll(".tab").forEach(b=>{b.setAttribute("aria-selected",b.dataset.t===tab);b.querySelector("span").textContent=rows.filter(r=>inTab(r,b.dataset.t)).length||""});
+  const live=rows.filter(r=>!r.delete);
+  $("stats").innerHTML=[[T.stConv,live.length],[T.stTodo,rows.filter(r=>inTab(r,"todo")).length],[T.stNone,live.filter(r=>!gOf(r)).length],[T.stOpen,live.filter(r=>r.done==="open").length]]
+    .map(([l,v])=>`<span class="stat">${l}<b>${v}</b></span>`).join("");
+  const {list,base}=filtered();
+  const cnt=k=>base.filter(r=>k==="none"?!gOf(r):gOf(r)===k).length;
+  const others=[...new Set(base.map(gOf).filter(x=>x&&!GROUPS.includes(x)))];
+  const opts=[["all",T.all],...[...GROUPS,...others].filter(x=>cnt(x)).map(x=>[x,x]),...(cnt("none")?[["none",T.ungrouped]]:[])];
+  if(!opts.some(o=>o[0]===grp))grp="all";
+  $("chips").innerHTML=opts.map(([k,l])=>`<button class="chip" data-g="${esc(k)}" aria-pressed="${grp===k}">${esc(l)}${k!=="all"?" "+cnt(k):""}</button>`).join("");
+  const ids=new Set(list.map(r=>r.id));sel.forEach(id=>{if(!ids.has(id))sel.delete(id)});
+  $("selall").checked=list.length>0&&list.every(r=>sel.has(r.id));
+  $("bar").hidden=!sel.size;$("barN").textContent=T.selN(sel.size);
+  $("bOk").hidden=tab==="deleted";$("bDel").textContent=tab==="deleted"?T.bRestoreSel:T.bDelSel;
+  renderApply();renderMeta();
+  if(!list.length){const [h,p]=T.empty[tab];$("list").innerHTML=`<div class="empty"><strong>${h}</strong>${p}</div>`;return}
+  $("list").innerHTML=list.map(card).join("");
+}
+function showStatus(t){const s=$("status");s.textContent=t;s.hidden=!t}
+function toast(msg,undo){const t=$("toast");clearTimeout(toastT);t.innerHTML=`<span>${esc(msg)}</span>${undo?`<button id="undo">${T.undo}</button>`:""}`;t.hidden=false;
+  if(undo)$("undo").onclick=()=>{undo();t.hidden=true};toastT=setTimeout(()=>t.hidden=true,6000)}
+function copyText(t){
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch{}ta.remove();return ok};
+  try{if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>true,fallback)}catch{}
+  return Promise.resolve(fallback());
+}
+async function openSession(id){
+  const r=rows.find(x=>x.id===id);if(!r)return;
+  const title=r.title||"";
+  const ok=await copyText(title);
+  const where=r.group?T.whereGroup(esc(r.group)):T.whereFolder(esc(r.cwd||""));
+  const t=$("toast");clearTimeout(toastT);
+  t.innerHTML=`<span>${ok?T.copied:""}${T.findIn(where,esc(title))}</span>`;
+  t.hidden=false;toastT=setTimeout(()=>t.hidden=true,12000);
+}
+const pending=new Map();
+async function write(id,data){
+  if(!db)return;
+  const prev=pending.get(id)||Promise.resolve();
+  const p=prev.then(()=>db.collection("sessions").doc(id).update(data)).then(()=>showStatus("")).catch(e=>{
+    if(e&&e.code==="invalid_argument"){canWrite=false;render();showStatus(T.readOnly)}else showStatus(T.notSaved)});
+  pending.set(id,p);return p;
+}
+const DEL={__del:true};
+function patch(ids,data){ids.forEach(id=>{const r=rows.find(x=>x.id===id);if(!r)return;
+  const out={};for(const k in data)out[k]=data[k]===DEL?null:data[k];
+  Object.assign(r,out);write(id,out)});render()}
+function del(ids){const before=ids.map(id=>[id,!!(rows.find(r=>r.id===id)||{}).delete]);
+  patch(ids,{delete:true,deletedAt:nowISO()});ids.forEach(id=>sel.delete(id));render();
+  toast(ids.length>1?T.delN(ids.length):T.delOne,()=>{patch(before.filter(b=>!b[1]).map(b=>b[0]),{delete:false,deletedAt:DEL})})}
+
+document.addEventListener("click",e=>{
+  if(e.target.closest("#langBtn")){LANG=LANG==="en"?"zh-Hant":"en";T=STRINGS[LANG];try{localStorage.setItem("session-review-lang",LANG)}catch{}applyStatic();render();return}
+  const t=e.target.closest(".tab");if(t){tab=t.dataset.t;grp="all";sel.clear();fixing=null;render();return}
+  const c=e.target.closest(".chip[data-g]");if(c){grp=c.dataset.g;render();return}
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const id=b.dataset.id, a=b.dataset.a;
+  if(a==="open"){openSession(id);return}
+  if(a==="qa"){showQA(id,b);return}
+  if(a==="ok")patch([id],{check:"ok",checkedAt:nowISO(),fixGroup:DEL,fixTitle:DEL,fixNote:DEL});
+  else if(a==="fix"){fixing=id;render();const s=$("fg-"+id);if(s)s.focus()}
+  else if(a==="cancel"){fixing=null;render()}
+  else if(a==="savefix"){const g=$("fg-"+id).value,ti=$("ft-"+id).value.trim(),n=$("fn-"+id).value.trim();fixing=null;
+    if(!g&&!ti&&!n){render();return}
+    patch([id],{check:"fix",checkedAt:nowISO(),fixGroup:g||DEL,fixTitle:ti||DEL,fixNote:n||DEL})}
+  else if(a==="reset")patch([id],{check:DEL,checkedAt:DEL})
+  else if(a==="del")del([id]);
+  else if(a==="undel")patch([id],{delete:false,deletedAt:DEL});
+});
+document.addEventListener("change",e=>{
+  const s=e.target.closest("input[data-sel]");if(s){s.checked?sel.add(s.dataset.sel):sel.delete(s.dataset.sel);render();return}
+  if(e.target.id==="selall"){const {list}=filtered();list.forEach(r=>e.target.checked?sel.add(r.id):sel.delete(r.id));render();return}
+  if(["done","kind","sort"].includes(e.target.id))render();
+});
+$("q").addEventListener("input",render);
+$("bClr").onclick=()=>{sel.clear();render()};
+let qaFrom=null, qaMap={}, applyMeta=null;
+const pendingRows=()=>rows.filter(r=>r.delete||(r.check==="fix"&&(r.fixTitle||r.fixGroup||r.fixNote)));
+function fmtTime(iso){if(!iso)return "";const d=new Date(iso);return d.toLocaleString(T.locale,{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+function renderApply(){
+  const n=pendingRows().length;
+  $("applyBtn").textContent=n?T.applyN(n):T.apply;
+  $("applyBtn").disabled=!n;
+  const a=applyMeta;
+  let info=n?"":T.applyNone;
+  if(a&&a.appliedAt)info+=`${T.applyLast}${fmtTime(a.appliedAt)}${a.result?"｜"+a.result:""}`;
+  else if(a&&a.requestedAt&&n)info+=T.applyWaiting(fmtTime(a.requestedAt));
+  $("applyInfo").textContent=info;
+}
+function openApply(){
+  const list=pendingRows();
+  $("apMeta").textContent=T.apCount(list.length);
+  $("apList").innerHTML=`<section><h4>${T.apWill}</h4><ul class="ap-list">${list.map(r=>{
+    if(r.delete)return `<li><b>${T.apArchive}</b>　${esc(r.title)}</li>`;
+    const parts=[r.fixTitle&&T.apRename(esc(r.fixTitle)),r.fixGroup&&T.apMove(esc(r.fixGroup)),r.fixNote&&T.apNote(esc(r.fixNote))].filter(Boolean).join(LANG==="en"?", ":"，");
+    return `<li><b>${T.apFix}</b>　${esc(r.title)} → ${parts}</li>`}).join("")}</ul></section>`;
+  const d=$("ap");if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");
+  if(db&&canWrite){db.doc("meta/apply").set({...(applyMeta||{}),requestedAt:nowISO(),pending:list.length}).catch(()=>{})}
+}
+function closeAp(){const d=$("ap");if(d.open){if(typeof d.close==="function")d.close();else d.removeAttribute("open")}}
+$("applyBtn").onclick=openApply;
+$("apClose").onclick=closeAp;
+$("ap").addEventListener("click",e=>{if(e.target===$("ap"))closeAp()});
+$("apCopy").onclick=async()=>{const ok=await copyText(CONFIG.applyTaskName[LANG]||CONFIG.applyTaskName["zh-Hant"]);$("apCopy").textContent=ok?T.copiedShort:T.copyFail;setTimeout(()=>$("apCopy").textContent=T.apCopy,2000)};
+function showQA(id,btn){
+  const r0=rows.find(x=>x.id===id);if(!r0)return;qaFrom=btn;
+  const r={...r0,...(qaMap[id]||{})};
+  $("qaTitle").textContent=r.title||T.untitled;
+  const when=r.lastQAAt||r.lastActivity;
+  $("qaMeta").textContent=[r.group||T.ungrouped,when?fmtTime(when):""].filter(Boolean).join("｜");
+  $("qaQ").textContent=r.lastQ||T.qaNone;$("qaA").textContent=r.lastA||T.qaNone;
+  $("qaQ").classList.toggle("muted",!r.lastQ);$("qaA").classList.toggle("muted",!r.lastA);
+  $("qaCopy").dataset.id=id;
+  const d=$("qa");if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");
+  $("qaBody").scrollTop=0;
+}
+function closeQA(){const d=$("qa");if(d.open){if(typeof d.close==="function")d.close();else d.removeAttribute("open")}}
+$("qa").addEventListener("close",()=>{if(qaFrom&&document.contains(qaFrom))qaFrom.focus()});
+$("qa").addEventListener("click",e=>{if(e.target===$("qa"))closeQA()});
+$("qaClose").onclick=closeQA;
+$("qaCopy").onclick=()=>{closeQA();openSession($("qaCopy").dataset.id)};
+$("bOk").onclick=()=>{const ids=[...sel];sel.clear();patch(ids,{check:"ok",checkedAt:nowISO()});toast(T.okN(ids.length))};
+$("bDel").onclick=()=>{const ids=[...sel];if(tab==="deleted"){sel.clear();patch(ids,{delete:false,deletedAt:DEL});toast(T.restoredN(ids.length))}else del(ids)};
+
+applyStatic();render();
+(async()=>{
+  db=await window.claude?.use?.("db");
+  if(!db){metaState="noDb";renderMeta();return}
+  try{const u=await claude.use("user");const w=u&&await u.can("data.write");if(w===false)canWrite=false}catch{}
+  const timer=setTimeout(()=>{if(metaState==="loading"){metaState="slow";renderMeta()}},10000);
+  db.collection("sessions").onSnapshot(s=>{if(!s.metadata?.fromCache)clearTimeout(timer);
+    rows=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=="routine");
+    if(!rows.length&&metaState!=="run")metaState="noData";
+    if(fixing||(document.activeElement&&document.activeElement.matches(".fixbox *")))return;render()},
+    ()=>{clearTimeout(timer);metaState="readFail";renderMeta()});
+  db.doc("meta/apply").onSnapshot(s=>{applyMeta=s.exists?s.data():null;renderApply()},()=>{});
+  db.collection("qa").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());qaMap=m},()=>{});
+  db.doc("meta/run").onSnapshot(s=>{if(!s.exists)return;runMeta=s.data();metaState="run";renderMeta()},()=>{});
+})();
+</script>
