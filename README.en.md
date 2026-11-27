@@ -21,6 +21,16 @@ Once you have lots of conversations in the Claude desktop app (Code tab), the si
 
 ---
 
+## Why you need this
+
+Every task in the Claude desktop app becomes another conversation. After a while the sidebar holds dozens or hundreds of “New chat” entries and half-finished titles, and finding last week's unfinished work means opening them one by one.
+
+Tidying by hand takes time and doesn't last: titles you fix today are a mess again next week, and which ones are finished lives only in your memory.
+
+These tools turn tidying into a scheduled task: every week, the same rules rename, group and mark unfinished conversations for you. You spend a few minutes confirming or fixing on the review page; correct a mistake once and it won't happen again. For anyone who uses Claude for many different jobs and whose sidebar has got out of hand.
+
+---
+
 ## Contents
 
 | | Section | In one line |
@@ -41,6 +51,8 @@ Once you have lots of conversations in the Claude desktop app (Code tab), the si
 
 ## 1. What's inside
 
+<p align="center"><img src="docs/images/architecture-en.svg" width="720" alt="Architecture: how you, the task and the page connect"></p>
+
 | Part | Files | In one line | UI language |
 | --- | --- | --- | --- |
 | **Rules file** | [`rules/`](rules/) | Your groups, title format and tags; both tasks follow it | 繁中・English |
@@ -60,45 +72,77 @@ Once you have lots of conversations in the Claude desktop app (Code tab), the si
 
 ## 3. Install
 
-### 1. Download
+Every step below has a picture. The screenshots show the app's Chinese interface; the red boxes mark what to click. In English the labels read roughly: 排程任務 = **Scheduled tasks**, 新增任務 = **New task**, 立即執行 = **Run now**.
+
+### Step 1: Download
+
+On this repo's page, click the green **Code** button, then **Download ZIP**. Unzip it somewhere you **won't move**, such as Documents.
+
+<p align="center"><img src="docs/images/steps/00-download-zip.png" width="420" alt="GitHub page: click Code, then Download ZIP"></p>
+
+If you use git, you can also:
 
 ```bash
 git clone https://github.com/AcaciaCCC/claude-session-tidy.git
 ```
 
-Keep it somewhere you **won't move**, such as Documents.
+**You'll see**: a `claude-session-tidy` folder.
 
-### 2. Make the rules your own
+### Step 2: Make the rules your own
 
-Open [`rules/rules.en.md`](rules/rules.en.md) and change the “Sidebar groups” and “Current tags” tables to what you want. The groups there are only examples.
+Open [`rules/rules.en.md`](rules/rules.en.md) and change the “Sidebar groups” and “Current tags” tables to what you want (they're only examples). Then open [`web/session-review.html`](web/session-review.html) and set `CONFIG.groups` at the top to the same group names:
 
-### 3. Publish the review page
+```js
+groups:["Work","Tools","Quick questions","Learning"],
+```
 
-Open [`web/session-review.html`](web/session-review.html) and set `CONFIG.groups` at the top to the same group names as your rules file. Then, in a conversation in the Claude desktop app, tell Claude:
+**You'll see**: the group names in the rules file and the page match exactly.
+
+### Step 3: Publish the review page
+
+Open the Claude desktop app, start a new conversation, paste this into the prompt box and send it:
 
 ```text
 Publish web/session-review.html as an artifact, declaring the db and user capabilities.
 ```
 
-Note the URL it gives you (`https://claude.ai/artifact/…`). Only you can see the page.
+<p align="center"><img src="docs/images/steps/02-input-publish.png" width="640" alt="The Claude desktop app's prompt box with the publish sentence pasted in (Chinese example)"></p>
+<p align="center"><sub>The picture shows the Chinese version of the sentence for another tool; use the sentence above</sub></p>
 
-### 4. Create the two scheduled tasks
+**You'll see**: Claude replies with a `https://claude.ai/artifact/…` URL. Note it down for step 5. Only you can see the page.
 
-Tell Claude in the desktop app (use the paths on your computer):
+### Step 4: Create the tasks
+
+**Option A: ask Claude** (easiest). Send this in a conversation (replace `<folder>` with the location from step 1):
 
 ```text
-Create a scheduled task from <folder>/skills/tidy-session-titles/locales/en/SKILL.md that runs at 9 pm every Monday and Thursday.
+Create a scheduled task from <folder>/skills/tidy-session-titles/locales/en/SKILL.md that runs at 9 pm every Monday and Thursday, named "Tidy session titles".
 ```
 
 ```text
-Create a manually run scheduled task from <folder>/skills/apply-session-review/locales/en/SKILL.md named "Apply session review (run manually)".
+Create a scheduled task from <folder>/skills/apply-session-review/locales/en/SKILL.md that runs run manually, named "Apply session review (run manually)".
 ```
 
-You can also add them yourself under “Scheduled” in the left sidebar and paste in the `SKILL.md` content.
+**Option B: do it yourself**. Click **Scheduled tasks** (排程任務) in the left sidebar:
 
-### 5. First run
+<p align="center"><img src="docs/images/steps/01-scheduled-nav.png" width="260" alt="The menu at the top of the left sidebar, with Scheduled tasks boxed in red"></p>
 
-Under “Scheduled”, press “Run now” on the tidy-up task. The first time, it asks for the rules file path and the review page URL, writes your answers into the task, and doesn't ask again.
+Then click **New task** (新增任務) at the top right, give it a name, paste in the whole `SKILL.md`, and choose how often it runs:
+
+<p align="center"><img src="docs/images/steps/03-scheduled-list.png" width="640" alt="The Scheduled tasks page, with the New task button boxed in red"></p>
+
+**You'll see**: both tasks on the Scheduled tasks page.
+
+### Step 5: First run
+
+Under **Scheduled tasks**, open "Tidy session titles" and click **Run now** (立即執行) at the top right:
+
+<p align="center"><img src="docs/images/steps/04-run-now.png" width="640" alt="A task page's title bar, with Run now boxed in red"></p>
+<p align="center"><sub>The picture shows a different task; the button is in the same place</sub></p>
+
+On the first run it asks for the full path to the rules file and the review page URL. Answer each one; it writes your answers back into the task and won't ask again.
+
+**You'll see**: Claude reports the results, and the page from step 3 shows them.
 
 ---
 
@@ -210,6 +254,11 @@ These are tools the author uses every day, **not a full-time maintained product*
 ---
 
 ## 11. Changelog
+
+### 2026-11-28
+
+**Docs**
+- Added “Why you need this”, an architecture diagram, and a picture for every install step (real app screenshots).
 
 ### 2026-11-22
 

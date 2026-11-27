@@ -21,6 +21,16 @@ Claude 桌面 App（Code 分頁）的對話一多，側邊欄就全是「新對�
 
 ---
 
+## 為什麼需要這個工具
+
+Claude 桌面 App 每做一件事就多一個對話。用久了，側邊欄會有幾十、上百個「新對話」或只寫一半的標題。想找上週做到一半的工作，只能一個一個點開看。
+
+手動整理很花時間，也很難維持：今天取好的標題，下週又亂了；哪些做完、哪些還在進行，只能靠記憶。
+
+這套工具把整理變成排程：每週固定照同一套規則幫你改標題、分組、標出還沒做完的對話。你只要花幾分鐘在檢核網頁上確認或修正；分錯的告訴它一次，之後就不會再錯。適合每天用 Claude 處理很多不同工作、側邊欄已經亂掉的人。
+
+---
+
 ## 目錄
 
 | | 章節 | 一句話 |
@@ -41,6 +51,8 @@ Claude 桌面 App（Code 分頁）的對話一多，側邊欄就全是「新對�
 
 ## 一、有哪些部分
 
+<p align="center"><img src="docs/images/architecture-zh.svg" width="720" alt="架構圖：你、排程、網頁之間怎麼連"></p>
+
 | 部分 | 檔案 | 一句話 | 介面語言 |
 | --- | --- | --- | --- |
 | **規則檔** | [`rules/`](rules/) | 你的分組、標題格式、標籤，排程都照這份做 | 繁中・English |
@@ -60,45 +72,77 @@ Claude 桌面 App（Code 分頁）的對話一多，側邊欄就全是「新對�
 
 ## 三、安裝
 
-### 1. 下載
+下面每一步都附了圖。App 的介面以中文版為例；圖中紅框是要點的地方。
+
+### 第 1 步：下載
+
+在這個 repo 頁面按綠色的 **Code**，再按 **Download ZIP**，解壓縮後放到一個**不會移動**的地方（例如「文件」）。
+
+<p align="center"><img src="docs/images/steps/00-download-zip.png" width="420" alt="GitHub 頁面：按 Code，再按 Download ZIP"></p>
+
+會用 git 的話，也可以：
 
 ```bash
 git clone https://github.com/AcaciaCCC/claude-session-tidy.git
 ```
 
-放在一個**不會移動**的地方，例如「文件」裡面。
+**做完會看到**：一個 `claude-session-tidy` 資料夾。
 
-### 2. 改成你自己的規則
+### 第 2 步：改成你自己的規則
 
-打開 [`rules/rules.zh-Hant.md`](rules/rules.zh-Hant.md)，把「側邊欄分組」和「目前的標籤」兩張表改成你要的。裡面的分組只是範例。
+打開 [`rules/rules.zh-Hant.md`](rules/rules.zh-Hant.md)，把「側邊欄分組」和「目前的標籤」兩張表改成你要的（裡面只是範例）。再打開 [`web/session-review.html`](web/session-review.html)，把最上面 `CONFIG.groups` 改成跟規則檔一樣的分組名稱：
 
-### 3. 發布檢核網頁
+```js
+groups:["工作","工具製作","疑難雜症","學習"],
+```
 
-先打開 [`web/session-review.html`](web/session-review.html)，把最上面 `CONFIG.groups` 改成跟規則檔一樣的分組名稱。然後在 Claude 桌面 App 開一個對話，跟 Claude 說：
+**做完會看到**：規則檔和網頁裡的分組名稱一字不差。
+
+### 第 3 步：發布檢核網頁
+
+打開 Claude 桌面 App，開一個新對話，在輸入框貼上這句再送出：
 
 ```text
 把 web/session-review.html 發布成 artifact，capabilities 宣告 db 和 user。
 ```
 
-記下它給你的網址（`https://claude.ai/artifact/…`）。這個網頁只有你看得到。
+<p align="center"><img src="docs/images/steps/02-input-publish.png" width="640" alt="Claude 桌面 App 的輸入框，貼上發布成 artifact 的句子"></p>
+<p align="center"><sub>圖中以活動檢索的 web/event-list.html 為例，請換成上面這句的檔名</sub></p>
 
-### 4. 建立兩個排程
+**做完會看到**：Claude 回一個 `https://claude.ai/artifact/…` 網址。把它記下來，第 5 步會用到。這個網頁只有你看得到。
 
-在 Claude 桌面 App 跟 Claude 說（路徑換成你電腦上的位置）：
+### 第 4 步：建立排程
+
+**方法 A：請 Claude 建**（最簡單）。在對話裡送出（`<資料夾>` 換成第 1 步的位置）：
 
 ```text
-用 <資料夾>/skills/tidy-session-titles/SKILL.md 的內容建一個排程，每週一、四晚上 9 點執行。
+用 <資料夾>/skills/tidy-session-titles/SKILL.md 的內容建一個排程，每週一、四晚上 9 點執行，名稱叫「對話標題與分組整理」。
 ```
 
 ```text
-用 <資料夾>/skills/apply-session-review/SKILL.md 的內容建一個手動執行的排程，名稱叫「套用整理檢核（手動執行）」。
+用 <資料夾>/skills/apply-session-review/SKILL.md 的內容建一個排程，手動執行，名稱叫「套用整理檢核（手動執行）」。
 ```
 
-也可以在左側欄的「排程」（Scheduled）自己新增，把 `SKILL.md` 的內容貼進去。
+**方法 B：自己建**。點左側欄的**排程任務**：
 
-### 5. 第一次執行
+<p align="center"><img src="docs/images/steps/01-scheduled-nav.png" width="260" alt="左側欄最上面的選單，紅框標出「排程任務」"></p>
 
-在「排程」按整理排程的「立即執行」。第一次它會問你規則檔路徑和檢核網頁網址，回答後會自己寫進排程裡，之後就不會再問。
+再按右上角的**新增任務**，填名稱、把 `SKILL.md` 的內容整個貼進去、選執行頻率：
+
+<p align="center"><img src="docs/images/steps/03-scheduled-list.png" width="640" alt="排程任務頁，紅框標出「新增任務」按鈕"></p>
+
+**做完會看到**：排程任務頁多了這兩個排程。
+
+### 第 5 步：第一次執行
+
+在**排程任務**點開「對話標題與分組整理」，按右上角的**立即執行**：
+
+<p align="center"><img src="docs/images/steps/04-run-now.png" width="640" alt="排程頁面的標題列，紅框標出「立即執行」按鈕"></p>
+<p align="center"><sub>圖中是另一個排程，按鈕位置都一樣</sub></p>
+
+第一次執行時，它會問你：規則檔的完整路徑、檢核網頁網址。逐項回答後，答案會自己寫回排程，之後不會再問。
+
+**做完會看到**：Claude 回報結果，打開第 3 步的網頁就看得到內容。
 
 ---
 
@@ -210,6 +254,11 @@ README 的圖是用**範例資料**截的示意圖。
 ---
 
 ## 十一、更新紀錄
+
+### 2026-11-28
+
+**說明文件**
+- 加上「為什麼需要這個工具」、架構圖，安裝改成一步一圖（App 實際畫面截圖）。
 
 ### 2026-11-22
 
